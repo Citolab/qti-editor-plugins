@@ -9,7 +9,8 @@ Editor-only ProseMirror plugins, built for the QTI editor but usable in any Pros
 | `@citolab/prose-plugin-anchoring` | Range tracking and re-anchoring for annotations |
 | `@citolab/prose-plugin-marker` | Highlighter-pen marker |
 
-All packages are empty shells for now. See `AGENTS.md` for the rules every package follows.
+All packages are empty shells for now. See `AGENTS.md` for the rules every package follows, and
+`docs/plan.md` for the decisions behind them and what comes next.
 
 ```sh
 pnpm install

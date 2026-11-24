@@ -1,0 +1,96 @@
+# Plugin library plan
+
+Decisions taken on 2026-11-24 when this repository was set up. They are settled unless a later
+entry here reverses them. Open questions are listed separately at the end.
+
+## Goal
+
+Some editor functionality is too specific for the QTI editor's core packages
+(`@citolab/prose-qti`, `@citolab/prose-extensions`). It lives here, as reusable ProseMirror
+plugins, so the core stays small and hosts install only what they need.
+
+The first plugin is a **marker**: a highlighter pen for authors. Comments come later and reuse its
+anchoring.
+
+## Decisions
+
+### What a plugin is
+
+| # | Decision | Consequence |
+|---|---|---|
+| D0 | Plugins are **plain ProseMirror** (`() => Plugin`, `Command`, `NodeSpec`). ProseKit is never a dependency of a plugin or of the contract. | ProseKit hosts use an adapter (see D12). ProseKit can be a source of ideas, but converting a ProseKit extension into a plugin is the host's concern, not ours. |
+| D1 | Plugins add **behaviour on existing nodes, UI, and authoring tooling** (marking text, comments). They do **not** add new QTI interaction types. | The closed interaction registry in `@citolab/prose-qti` (`registeredDescriptors` in `core/interactions/composer.ts`) does not need to open for v1. |
+| D2 | Plugins are **editor-only**. Exported QTI is identical with or without them. | Plugin state never enters the document. |
+| D3 | Plugins work in **any ProseMirror-based editor**, not only the QTI editor. | — |
+| D4 | The first plugin is the **marker**. | — |
+
+### State and persistence
+
+| # | Decision | Consequence |
+|---|---|---|
+| D5 | **The host decides** whether and where plugin state is stored. Plugins expose `serialize` / `restore`. | The same shape as ProseKit's `commit` extension: the plugin produces JSON, the host stores it. |
+| D8 | A marker carries a **range, a colour and metadata** (id, author, timestamp). | This prepares for comments, which attach to the same kind of anchored range. |
+| D9 | Markers are **decorations plus plugin state**, not a schema mark. | The document and host schemas never change, so D2 holds automatically. In exchange, undo and re-anchoring on restore are work we own (D13, D14). |
+| D14 | **Anchoring** stores positions plus a quote with prefix and suffix. If the positions no longer match the document on restore, the quote is searched for and the range re-anchored. | The matching algorithm needs a correctness argument before it is written. |
+| D20 | Serialized plugin state is **unversioned**. Its shape may only change by adding to it. | **Risk:** hosts store this state, so a non-additive change breaks saved markers without any error. A version field would let `restore()` detect old data and report it even without migrations. Noted, not adopted. |
+
+### Shape of the code
+
+| # | Decision | Consequence |
+|---|---|---|
+| D6 | Runtime code depends on **`prosemirror-*` only**, as peer dependencies, plus sibling packages in this repo. Nothing from `@citolab/prose-*`. | — |
+| D7 | Each plugin has a **headless core** (commands, state queries, CSS). Ready-made custom elements are a separate, optional entry point. | Hosts with their own UI never load Lit. |
+| D10 | The plugin unit is a **descriptor-style typed bundle**. It keeps always-installed behaviour separate from opt-in authoring affordances, and includes `serialize` / `restore`. | Read-only hosts can show markers without the tools to create them. This mirrors `pluginFactories` / `decoratorPluginFactories` on `InteractionDescriptor` in `@citolab/prose-qti`. |
+| D11 | This repo is a **monorepo of separate packages**. The contract, types, behaviour and UI all live here, not in the QTI editor core. | The "plugin layer" lives in this repo, not in qti-editor. |
+| D12 | The host layer is a **ProseMirror-only `installPlugins(bundles, { authoring })`** that sits beside the contract. A ProseKit adapter is a separate opt-in package. | — |
+| D15 | Packages: `core` (contract plus `installPlugins`), `prosekit` (adapter), `anchoring`, and one package per plugin with a `/components` subpath. | Scaffolded as `@citolab/prose-plugin-{core,prosekit,anchoring,marker}`. |
+| D21 | Anchoring is its **own package**, shared by marker and comments. | — |
+| D19 | Plugins load at **build time only**: hosts import them from npm. No loading from a URL at runtime. | No trust model or sandboxing needed. |
+
+### Release, testing, docs
+
+| # | Decision |
+|---|---|
+| D16 | Changesets, with each package **versioned independently**. |
+| D17 | Integration with a QTI host is tested **here**, with `@citolab/prose-qti` as a devDependency only. |
+| D22 | This repo follows qti-editor's testing rules: stories render, tests interact through real Playwright events, no synthetic events. See `AGENTS.md`. |
+| D18 | The only change in qti-editor for v1 is a **cookbook entry** on installing plugins into a QTI editor. Package changes there are not planned, but not ruled out. |
+
+## Defaults in place
+
+These were assumed during scaffolding. Change them here if they turn out wrong.
+
+- `prosemirror-*` packages are peer dependencies in every package and are pinned once through
+  `overrides` in `pnpm-workspace.yaml`.
+- `installPlugins` rejects duplicate plugin ids.
+- Decoration classes and attributes are namespaced by plugin id.
+- Authoring keymaps are installed only with `authoring: true`.
+- `marker/components` is declared side-effectful (`"sideEffects": ["./dist/components/**"]`) so
+  bundlers keep the custom-element registration.
+
+## Open questions
+
+| Question | Where it gets decided |
+|---|---|
+| D13: the undo policy for markers. Decorations are not in `prosemirror-history`, so deleting marked text and then undoing currently loses the marker. | Marker spec |
+| D14: the quote re-anchoring algorithm and its correctness argument. | Anchoring spec |
+| Should `@citolab/prose-plugin-core` be a **peer** of `marker` and `prosekit` instead of a dependency? As a dependency, a host can end up with two copies of the contract. As a peer, hosts must install it explicitly. | Before the first publish |
+| Which colours the marker offers, and which components `marker/components` ships. | Marker spec |
+| Storybook: needed for the "stories render" half of D22. Not installed yet. | When the first plugin needs a visual story |
+| Whether inline decorations render and style correctly inside `qti-*` interactions (shadow DOM with slotted content) and inside custom node views (match tabular, gap-match, interaction anchor). | Phase 6 |
+
+## Phases
+
+The phases marked **(owner)** contain design decisions the repository owner writes. Code in them
+is not drafted by an agent.
+
+1. **Scaffold.** Done: workspace, tooling, empty package shells.
+2. **`core`: the bundle contract (owner)**, then `installPlugins` and the `prosekit` adapter.
+3. **`anchoring`: the re-anchoring algorithm (owner)**, then range tracking through transactions
+   and `serialize` / `restore` helpers.
+4. **`marker` headless:** plugin state, decorations, commands, `serialize` / `restore`, and the
+   **undo policy (owner)**.
+5. **`marker/components`:** the optional ready-made UI.
+6. **QTI integration tests:** markers render inside `qti-*` interactions and custom node views,
+   and exported QTI is byte-identical with and without the plugin installed (D2).
+7. **qti-editor cookbook entry:** installing plugins into a QTI editor.
