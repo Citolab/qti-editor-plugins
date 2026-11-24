@@ -1,0 +1,52 @@
+{
+  "name": "@citolab/prose-plugin-marker",
+  "version": "0.0.0",
+  "description": "Highlighter-pen marker plugin: editor-only, decoration-based",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Citolab/qti-editor-plugins",
+    "directory": "packages/marker"
+  },
+  "type": "module",
+  "sideEffects": [
+    "./dist/components/**"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./components": {
+      "types": "./dist/components/index.d.ts",
+      "default": "./dist/components/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@citolab/prose-plugin-core": "workspace:^",
+    "@citolab/prose-plugin-anchoring": "workspace:^"
+  },
+  "peerDependencies": {
+    "prosemirror-model": "^1.25.8",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.41.9",
+    "lit": "^3.3.3"
+  },
+  "peerDependenciesMeta": {
+    "lit": {
+      "optional": true
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

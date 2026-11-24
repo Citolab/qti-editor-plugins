@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node", "vitest/browser"]
+  },
+  "include": ["packages/*/src", "vitest.config.ts", "eslint.config.js"]
+}

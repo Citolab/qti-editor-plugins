@@ -1,0 +1,41 @@
+{
+  "name": "@citolab/prose-plugin-root",
+  "version": "0.0.0",
+  "description": "Editor-only ProseMirror plugins for the QTI editor and any other ProseMirror host",
+  "type": "module",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "build": "pnpm -r --sort run build",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint . --fix",
+    "lint:check": "eslint .",
+    "changeset": "pnpm exec changeset",
+    "changeset:status": "pnpm exec changeset status",
+    "changeset:version": "pnpm exec changeset version"
+  },
+  "devDependencies": {
+    "@changesets/changelog-github": "^1.0.1",
+    "@changesets/cli": "^3.0.2",
+    "@types/node": "^20.19.43",
+    "@vitest/browser": "^4.1.10",
+    "@vitest/browser-playwright": "^4.1.10",
+    "eslint": "^9.39.5",
+    "lit": "^3.3.3",
+    "playwright": "^1.62.0",
+    "prosekit": "^0.21.4",
+    "prosemirror-history": "^1.5.0",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.25.8",
+    "prosemirror-schema-basic": "^1.2.4",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-transform": "^1.10.4",
+    "prosemirror-view": "^1.41.9",
+    "shadow-dom-testing-library": "^1.14.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.65.0",
+    "vitest": "^4.1.10"
+  }
+}
