@@ -47,6 +47,27 @@ anchoring.
 | D21 | Anchoring is its **own package**, shared by marker and comments. | — |
 | D19 | Plugins load at **build time only**: hosts import them from npm. No loading from a URL at runtime. | No trust model or sandboxing needed. |
 
+### Bundle contract (`@citolab/prose-plugin-core`)
+
+| # | Decision | Consequence |
+|---|---|---|
+| D23 | A plugin is a **factory** (`createXPlugin(options)`) that returns a bundle. | Configuration is passed at creation, and each call gets its own `PluginKey`, so the same plugin can be installed with different options. |
+| D24 | Behaviour and authoring affordances are **two fields**: `plugins` (always installed) and `authoringPlugins` (only with `authoring: true`). | The D10 split is visible in the type. This mirrors `pluginFactories` / `decoratorPluginFactories` on `InteractionDescriptor`. |
+| D25 | Commands are **named package exports**, not bundle fields. | Fully typed without generics. The bundle carries only what `installPlugins` installs. Generic command discovery (e.g. a command palette) is not supported. |
+| D26 | A bundle **cannot contribute schema**. | D2 holds by construction: a plugin cannot change the document because it cannot change the schema. |
+| ~~D27~~ | ~~Keymaps are built inside the plugins with `keymap()`. There is no keymap field.~~ **Superseded by D31.** | — |
+| D28 | Saved state can be restored **both at creation** (through factory options, used by the plugin state's `init`) **and by transaction** into a live editor. | Two paths that must produce the same state. Open sub-questions are listed below. |
+| D29 | `serialize` / `restore` sit **on the bundle**, as an optional persistence field. | Hosts can save and load every installed plugin generically, keyed by bundle id. |
+| D30 | Host context (e.g. the current author) is passed through **factory options**. | Core has no shared context concept. |
+
+### Keymaps
+
+| # | Decision | Consequence |
+|---|---|---|
+| D31 | Key bindings are **named actions on the bundle**, each with a command and default keys (e.g. `toggle` → `Mod-Shift-h`). Hosts override by action name, or unbind with `null`. `installPlugins` builds the `keymap()` plugin from the result. Replaces D27. | Bindings are data, so `installPlugins` can see every key. This partly reopens D25: commands that have a key binding are also exposed on the bundle, untyped. The typed way to call a command is still the named package export. |
+| D32 | The host's own keymap wins through an **ordering rule only**: hosts place plugin output *after* their own plugins. The ProseKit adapter enforces this with `Priority.low`. In plain ProseMirror it is documented, not enforced. | A plain-PM host that ignores the rule lets plugins take its keys. Because the host's `baseKeymap` nearly always handles Enter, Backspace, Delete and the arrow keys, plugins never receive those keys. Plugins must not rely on them. |
+| D33 | When two **plugins** bind the same key, `installPlugins` **warns, naming both bundles, and the earlier bundle keeps the key**. The host resolves it with a D31 override. | Clashes between a host and a plugin are not detected (no reserved-keys list): the host wins silently through D32. |
+
 ### Release, testing, docs
 
 | # | Decision |
@@ -75,6 +96,10 @@ These were assumed during scaffolding. Change them here if they turn out wrong.
 | D13: the undo policy for markers. Decorations are not in `prosemirror-history`, so deleting marked text and then undoing currently loses the marker. | Marker spec |
 | D14: the quote re-anchoring algorithm and its correctness argument. | Anchoring spec |
 | Should `@citolab/prose-plugin-core` be a **peer** of `marker` and `prosekit` instead of a dependency? As a dependency, a host can end up with two copies of the contract. As a peer, hosts must install it explicitly. | Before the first publish |
+| D28: is a restore transaction kept out of undo history (`addToHistory: false`)? | Before writing the bundle contract |
+| D28: if the host replaces the document after a restore, are the restored ranges dropped, or re-anchored through D14? | Before writing the bundle contract |
+| D28: when both paths are used, does a restore transaction replace the state created at `init`, or merge with it? | Before writing the bundle contract |
+| How a plugin ships CSS. The lean is an exported stylesheet the host imports (like `@citolab/prose-qti/decorations.css`) rather than a CSS string that `installPlugins` injects. | Before writing the bundle contract |
 | Which colours the marker offers, and which components `marker/components` ships. | Marker spec |
 | Storybook: needed for the "stories render" half of D22. Not installed yet. | When the first plugin needs a visual story |
 | Whether inline decorations render and style correctly inside `qti-*` interactions (shadow DOM with slotted content) and inside custom node views (match tabular, gap-match, interaction anchor). | Phase 6 |
