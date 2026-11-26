@@ -94,6 +94,25 @@ anchoring.
 | D22 | This repo follows qti-editor's testing rules: stories render, tests interact through real Playwright events, no synthetic events. See `AGENTS.md`. |
 | D18 | The only change in qti-editor for v1 is a **cookbook entry** on installing plugins into a QTI editor. Package changes there are not planned, but not ruled out. |
 
+### Placement of qti-editor's `@citolab/prose-extensions` (decided 2026-11-26)
+
+| # | Decision | Consequence |
+|---|---|---|
+| D41 | **If the core needs something to function, it ships with the core.** It does not live in an optional package that hosts must remember to install. | `@citolab/prose-extensions` mixes things the core needs with optional host choices, so it has to be split. This means package changes in qti-editor, which D18 did not plan for v1. |
+
+An audit on 2026-11-26 of who imports each part of `@citolab/prose-extensions`, as input for D41.
+These are findings, not decisions.
+
+| Piece | Used by the core? | Changes the document? | Direction under D41 |
+|---|---|---|---|
+| `schema-gaps` | Imported: `prose-qti/src/item-roundtrip/import.ts`, `qti3-item-import/_shared/response-processing-gaps.ts` | No (analysis only) | Core |
+| `clear-formatting` | Imported: `prose-qti/src/commands/clear-formatting.commands.ts` | Yes | Core |
+| `prosekit/basic` | Imported: `prose-qti/src/integration/interactions/prosekit.ts` | Schema | Core |
+| `node-attrs-sync` | **Needed but not imported.** Seven `prose-qti` interaction components dispatch `qti-prosemirror-node-attrs-change`, and only `nodeAttrsSyncPlugin` listens for it. Hosts must install it themselves (`apps/qti-example-editor/src/main.ts`, `apps/e2e/stories/prosemirror-base.ts`). A host that forgets loses attribute edits silently. | Yes | Core, installed by the core itself |
+| `block-select` | Not imported; installed by hosts | No (selection only) | Candidate plugin for this repo, if the core does not implicitly depend on it |
+| `paste-semantic-html` | Not imported; used in one `prose-qti` test | Yes (shapes pasted content) | Not this repo (fails D2). Home is open. |
+| `prosekit/list`, `prosekit/marks` | No consumers found outside the docs site | Schema | Not this repo (fails D26). Home is open. |
+
 ## Defaults in place
 
 These were assumed during scaffolding. Change them here if they turn out wrong.
@@ -113,6 +132,10 @@ These were assumed during scaffolding. Change them here if they turn out wrong.
 | D13: the undo policy for markers. Decorations are not in `prosemirror-history`, so deleting marked text and then undoing currently loses the marker. | Marker spec |
 | D14: the quote re-anchoring algorithm and its correctness argument. | Anchoring spec |
 | D38: may an action name appear in both `actions` and `authoringActions`? If it may, which one does an override by name target? | Before writing the bundle contract |
+| D41: what does "ships with the core" mean? (1) Moved into `@citolab/prose-qti`, or (2) kept as a separate package that `prose-qti` depends on *and installs itself*? The failure D41 targets (`node-attrs-sync`) was already in the core repo but needed wiring by hand. `schema-gaps` is deliberately QTI-free, which argues for (2) for that piece. | Before changing packages in qti-editor |
+| D41: where do optional pieces that change the document live (`paste-semantic-html`, `prosekit/list`, `prosekit/marks`)? (a) Keep `@citolab/prose-extensions` for "optional, generic, may change the document". (b) Relax D2 here to allow changes on user input. (c) Fold them into the core. Lean: (a), because it keeps D2 intact. | Before changing packages in qti-editor |
+| D41: does the QTI editor implicitly depend on `block-select` (`NodeRangeSelection`) in its node views or UX? If it does, `block-select` belongs to the core, not here. Not verified: an implicit dependency, like `node-attrs-sync`'s event, would not show up in an import search. | Before moving `block-select` |
+| D41 vs D18: is splitting `prose-extensions` part of v1, or after it? | Before changing packages in qti-editor |
 | Which colours the marker offers, and which components `marker/components` ships. | Marker spec |
 | Storybook: needed for the "stories render" half of D22. Not installed yet. | When the first plugin needs a visual story |
 | Whether inline decorations render and style correctly inside `qti-*` interactions (shadow DOM with slotted content) and inside custom node views (match tabular, gap-match, interaction anchor). | Phase 6 |
