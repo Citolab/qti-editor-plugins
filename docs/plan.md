@@ -128,7 +128,6 @@ These were assumed during scaffolding. Change them here if they turn out wrong.
   `overrides` in `pnpm-workspace.yaml`.
 - `installPlugins` rejects duplicate bundle ids.
 - Decoration classes and attributes are namespaced by plugin id.
-- Authoring keymaps are installed only with `authoring: true`.
 - `marker/components` is declared side-effectful (`"sideEffects": ["./dist/components/**"]`) so
   bundlers keep the custom-element registration.
 
