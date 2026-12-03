@@ -9,4 +9,5 @@ export type {
   PluginWarningCode,
   PluginWarningHandler,
 } from './bundle.js';
+export { installPlugins } from './install.js';
 export { createRestoreTransaction } from './restore.js';

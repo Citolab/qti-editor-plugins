@@ -102,6 +102,10 @@ importers:
       prosemirror-view:
         specifier: ^1.41.9
         version: 1.43.0
+    devDependencies:
+      prosemirror-keymap:
+        specifier: ^1.2.3
+        version: 1.2.3
 
   packages/marker:
     dependencies:

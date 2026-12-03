@@ -25,7 +25,9 @@ export type PluginWarningCode =
   /** Two bundles bind the same key; the earlier bundle keeps it (D33). */
   | 'key-clash'
   /** `restore` received data it could not read and changed nothing (D49). */
-  | 'restore-malformed';
+  | 'restore-malformed'
+  /** A host key override names a bundle or action that is not installed. */
+  | 'unknown-override';
 
 /** A problem a host may want to show to the user, e.g. as a toast. */
 export interface PluginWarning {
