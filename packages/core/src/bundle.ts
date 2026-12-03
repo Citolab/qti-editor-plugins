@@ -54,6 +54,7 @@ export interface PluginPersistence {
    *
    * When `data` cannot be read, it returns a transaction that changes nothing and
    * reports a `restore-malformed` warning to `onWarning`. It never throws (D49).
+   * Without `onWarning`, the warning goes to `console.warn` (D53).
    */
   restore(state: EditorState, data: unknown, onWarning?: PluginWarningHandler): Transaction;
 }
@@ -84,6 +85,6 @@ export interface InstallPluginsOptions {
   readonly authoring?: boolean;
   /** Rebind or unbind actions by `"<bundleId>.<actionName>"`. */
   readonly keys?: PluginKeyOverrides;
-  /** Receives install-time warnings such as key clashes (D33). */
+  /** Receives install-time warnings such as key clashes (D33). Without it, warnings go to `console.warn` (D53). */
   readonly onWarning?: PluginWarningHandler;
 }

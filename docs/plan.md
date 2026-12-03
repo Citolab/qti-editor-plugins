@@ -94,8 +94,11 @@ anchoring.
 | D46 | An action's default key is **a single string**. Host overrides are **one flat map** keyed `"<bundleId>.<action>"`, with a key string or `null` (unbind) as the value. | An action has at most one default key; an alias needs a second action. Because ids are fixed per plugin (D44), override keys are stable across hosts. |
 | D47 | `serialize` returns **`unknown`** and `restore` takes **`unknown`**. | Each plugin validates its own saved data. The host stores the value as JSON. |
 | D48 | `installPlugins` returns **`Plugin[]`** only. | Hosts cannot ask which bundle got which key. |
-| D49 | When saved state is malformed, `restore` **returns a transaction that changes nothing**. It does not throw. | Loading the editor never fails because of saved plugin state. Unlike a successful restore (D35), the plugin's current state is kept, not replaced. How the host is told is open. |
+| D49 | When saved state is malformed, `restore` **returns a transaction that changes nothing**. It does not throw. | Loading the editor never fails because of saved plugin state. Unlike a successful restore (D35), the plugin's current state is kept, not replaced. The host is told through the D53 callback. |
 | D50 | A duplicate bundle id and a duplicate action name (D42) both **throw, before anything is installed**. | `installPlugins` validates every bundle first and installs nothing if any check fails. |
+| D51 | An action **may have no default key**. It ships unbound, and hosts can bind it with a D46 override. | Plugins can expose commands without claiming a key, which leaves fewer D33 clashes. |
+| D52 | Core provides a **helper that starts a restore transaction with `addToHistory: false`** (D37). Plugins build `restore` on it. | D37 cannot be forgotten by a single plugin. Returned as-is, the helper's transaction is also the one that changes nothing for D49. |
+| D53 | Warnings reach the host through a **callback**, so hosts can show a toast or any other message they choose. This covers both the D33 key clash and the D49 malformed restore. | Core and plugins never show UI themselves (no `window.alert`). When the host passes no callback, the warning goes to `console.warn`, so it is never lost silently. |
 
 ### Styling and packaging (decided 2026-11-25)
 
@@ -156,9 +159,6 @@ These were assumed during scaffolding. Change them here if they turn out wrong.
 | Which colours the marker offers, and which components `marker/components` ships. | Marker spec |
 | Storybook: needed for the "stories render" half of D22. Not installed yet. | When the first plugin needs a visual story |
 | Whether inline decorations render and style correctly inside `qti-*` interactions (shadow DOM with slotted content) and inside custom node views (match tabular, gap-match, interaction anchor). | Phase 6 |
-| D46: may an action have no default key (a command hosts can bind, unbound by default)? | Before writing the bundle contract |
-| D37: does each plugin's `restore` set `addToHistory: false` itself, or does core provide a helper that sets it? A helper is new core API. | Before writing the bundle contract |
-| D33, D49: how do the key-clash warning and a malformed restore reach the host? `console.warn`, an `onWarning` callback in the options, or something else? A blocking `window.alert` from a library would interrupt the host's UI and stall browser tests. | Before writing the bundle contract |
 
 ## Phases
 
