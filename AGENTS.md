@@ -26,6 +26,48 @@
 - **One copy of ProseMirror.** Keep `prosemirror-*` as peers in packages and pinned through
   `overrides` in `pnpm-workspace.yaml`.
 
+## Building a Plugin
+Follow these when writing or changing a plugin package. The decision numbers point to
+`docs/plan.md`, which has the reasoning; read it before departing from any of them.
+
+### Shape
+- Export a **factory** that returns a `PluginBundle` from `@citolab/prose-plugin-core` (D23, D43).
+  Each call creates its own `PluginKey`. Host context such as the current author comes in through
+  the factory's options (D30).
+- The bundle `id` is **fixed per plugin** (e.g. `"marker"`); hosts never choose it (D44).
+- List `@citolab/prose-plugin-core` as a **peer dependency** (plus a `devDependency` for the
+  workspace), never as a regular dependency (D40).
+- The main entry is **headless** (commands, state queries, CSS). Lit components go in the optional
+  `/components` subpath (D7).
+- Ship CSS as an **exported stylesheet** the host imports; never inject styles (D39). Namespace
+  decoration classes and attributes by bundle id.
+
+### Commands and keys
+- Export every command as a **named package export**; that is the typed way to call it (D25).
+- Put key-bound commands in `actions` (always installed) or `authoringActions` (only with
+  `authoring: true`). An action name appears in only one of the two (D38, D42).
+- An action has **one default key or none** (D46, D51). Do not rely on Enter, Backspace, Delete
+  or the arrow keys: the host's own keymap takes them first (D32).
+
+### Persistence (`serialize` / `restore`)
+- `serialize` returns a **JSON-compatible** value. Change its shape **additively only** (D20).
+- `restore` treats its input as `unknown` and **validates it** before use (D47).
+- Build every restore transaction with **`createRestoreTransaction(state)`** from core, so it stays
+  out of undo history (D37, D52).
+- A valid restore **replaces** the plugin's state; it never merges (D35).
+- On malformed data, `restore` **never throws**. It returns `createRestoreTransaction(state)`
+  unchanged and reports one `restore-malformed` warning to `onWarning`, or to `console.warn` when
+  no callback is given (D49, D53).
+- Plugins **never show UI** for problems (no `alert`, no toasts of their own): they report a
+  `PluginWarning` and the host decides how to show it (D53).
+
+### Tests every plugin with persistence must have
+- A `serialize` → `restore` round trip gives back the same plugin state.
+- Restoring the same data twice gives the same result (D35).
+- A restore transaction has `addToHistory` set to `false` (D37).
+- Malformed data does not throw, changes nothing, and produces exactly one `restore-malformed`
+  warning, sent to `onWarning` when given and to `console.warn` otherwise (D49, D53).
+
 ## Canonical Commands
 - Install: `pnpm install`
 - Build all packages: `pnpm build`
