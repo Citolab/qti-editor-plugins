@@ -29,10 +29,13 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@citolab/prose-plugin-core": "workspace:^",
     "@citolab/prose-plugin-anchoring": "workspace:^"
   },
+  "devDependencies": {
+    "@citolab/prose-plugin-core": "workspace:^"
+  },
   "peerDependencies": {
+    "@citolab/prose-plugin-core": "workspace:^",
     "prosemirror-model": "^1.25.8",
     "prosemirror-state": "^1.4.4",
     "prosemirror-view": "^1.41.9",

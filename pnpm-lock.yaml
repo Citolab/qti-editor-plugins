@@ -108,9 +108,6 @@ importers:
       '@citolab/prose-plugin-anchoring':
         specifier: workspace:^
         version: link:../anchoring
-      '@citolab/prose-plugin-core':
-        specifier: workspace:^
-        version: link:../core
       lit:
         specifier: ^3.3.3
         version: 3.3.3
@@ -123,18 +120,23 @@ importers:
       prosemirror-view:
         specifier: ^1.41.9
         version: 1.43.0
-
-  packages/prosekit:
-    dependencies:
+    devDependencies:
       '@citolab/prose-plugin-core':
         specifier: workspace:^
         version: link:../core
+
+  packages/prosekit:
+    dependencies:
       prosekit:
         specifier: ^0.21.4
         version: 0.21.4(@shikijs/types@4.6.0)(@types/hast@3.0.5)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-transform@1.12.7)(prosemirror-view@1.43.0)
       prosemirror-state:
         specifier: ^1.4.4
         version: 1.4.4
+    devDependencies:
+      '@citolab/prose-plugin-core':
+        specifier: workspace:^
+        version: link:../core
 
 packages:
 

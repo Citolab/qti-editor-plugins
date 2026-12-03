@@ -22,10 +22,11 @@
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"
   },
-  "dependencies": {
+  "devDependencies": {
     "@citolab/prose-plugin-core": "workspace:^"
   },
   "peerDependencies": {
+    "@citolab/prose-plugin-core": "workspace:^",
     "prosekit": "^0.21.4",
     "prosemirror-state": "^1.4.4"
   },

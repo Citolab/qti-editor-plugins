@@ -76,14 +76,21 @@ anchoring.
 | D31 | Key bindings are **named actions on the bundle**, each with a command and default keys (e.g. `toggle` → `Mod-Shift-h`). Hosts override by action name, or unbind with `null`. `installPlugins` builds the `keymap()` plugin from the result. Replaces D27. | Bindings are data, so `installPlugins` can see every key. This partly reopens D25: commands that have a key binding are also exposed on the bundle, untyped. The typed way to call a command is still the named package export. |
 | D32 | The host's own keymap wins through an **ordering rule only**: hosts place plugin output *after* their own plugins. The ProseKit adapter enforces this with `Priority.low`. In plain ProseMirror it is documented, not enforced. | A plain-PM host that ignores the rule lets plugins take its keys. Because the host's `baseKeymap` nearly always handles Enter, Backspace, Delete and the arrow keys, plugins never receive those keys. Plugins must not rely on them. |
 | D33 | When two **plugins** bind the same key, `installPlugins` **warns, naming both bundles, and the earlier bundle keeps the key**. The host resolves it with a D31 override. | Clashes between a host and a plugin are not detected (no reserved-keys list): the host wins silently through D32. |
-| D38 | Actions are split into **two fields: `actions` and `authoringActions`**, matching `plugins` / `authoringPlugins` (D24). `authoringActions` are bound only with `authoring: true`. | The D10 split shows in the type for key bindings too. Read-only hosts can still have keys, e.g. for jumping to the next marker. Overrides by name must search both maps. Whether a name may appear in both is not decided yet. |
+| D38 | Actions are split into **two fields: `actions` and `authoringActions`**, matching `plugins` / `authoringPlugins` (D24). `authoringActions` are bound only with `authoring: true`. | The D10 split shows in the type for key bindings too. Read-only hosts can still have keys, e.g. for jumping to the next marker. Overrides by name must search both maps. A name may not appear in both (D42). |
+| D42 | An action name is **unique within a bundle**: it appears in `actions` or in `authoringActions`, never both. `installPlugins` rejects a duplicate at runtime, as it does duplicate bundle ids. | An override by action name always refers to exactly one command. The type cannot prevent duplicates, so this is a runtime check. |
+
+### Naming (decided 2026-11-26)
+
+| # | Decision | Consequence |
+|---|---|---|
+| D43 | "Plugin" is the **product term** (repo, packages, docs). The unit the contract types is a **bundle** (e.g. `PluginBundle`). ProseMirror's own `Plugin` keeps its name. | No renames. Avoids "a Plugin that contains plugins". The `createXPlugin` example name in D23 no longer applies; the factory name (`createMarkerBundle()` or plain `createMarker()`) is chosen when the contract is written. "Extension" stays reserved for `@citolab/prose-extensions` and ProseKit's `Extension`. |
 
 ### Styling and packaging (decided 2026-11-25)
 
 | # | Decision | Consequence |
 |---|---|---|
 | D39 | Plugins ship CSS as an **exported stylesheet that the host imports** (like `@citolab/prose-qti/decorations.css`). There is no CSS field on the bundle, and `installPlugins` does not inject styles. | Works with any bundler and CSP, and the host controls the cascade. A host that forgets the import sees unstyled markers. |
-| D40 | `@citolab/prose-plugin-core` is a **peer dependency** of `marker` and `prosekit`, not a regular dependency. | A host always has one copy of the contract and of `installPlugins`. Hosts must install core explicitly. The scaffold's `package.json` files still list it as a dependency and need changing. |
+| D40 | `@citolab/prose-plugin-core` is a **peer dependency** of `marker` and `prosekit`, not a regular dependency. | A host always has one copy of the contract and of `installPlugins`. Hosts must install core explicitly. Inside the workspace, `marker` and `prosekit` also list core as a devDependency so it resolves for builds and tests. |
 
 ### Release, testing, docs
 
@@ -119,7 +126,7 @@ These were assumed during scaffolding. Change them here if they turn out wrong.
 
 - `prosemirror-*` packages are peer dependencies in every package and are pinned once through
   `overrides` in `pnpm-workspace.yaml`.
-- `installPlugins` rejects duplicate plugin ids.
+- `installPlugins` rejects duplicate bundle ids.
 - Decoration classes and attributes are namespaced by plugin id.
 - Authoring keymaps are installed only with `authoring: true`.
 - `marker/components` is declared side-effectful (`"sideEffects": ["./dist/components/**"]`) so
@@ -131,7 +138,6 @@ These were assumed during scaffolding. Change them here if they turn out wrong.
 |---|---|
 | D13: the undo policy for markers. Decorations are not in `prosemirror-history`, so deleting marked text and then undoing currently loses the marker. | Marker spec |
 | D14: the quote re-anchoring algorithm and its correctness argument. | Anchoring spec |
-| D38: may an action name appear in both `actions` and `authoringActions`? If it may, which one does an override by name target? | Before writing the bundle contract |
 | D41: what does "ships with the core" mean? (1) Moved into `@citolab/prose-qti`, or (2) kept as a separate package that `prose-qti` depends on *and installs itself*? The failure D41 targets (`node-attrs-sync`) was already in the core repo but needed wiring by hand. `schema-gaps` is deliberately QTI-free, which argues for (2) for that piece. | Before changing packages in qti-editor |
 | D41: where do optional pieces that change the document live (`paste-semantic-html`, `prosekit/list`, `prosekit/marks`)? (a) Keep `@citolab/prose-extensions` for "optional, generic, may change the document". (b) Relax D2 here to allow changes on user input. (c) Fold them into the core. Lean: (a), because it keeps D2 intact. | Before changing packages in qti-editor |
 | D41: does the QTI editor implicitly depend on `block-select` (`NodeRangeSelection`) in its node views or UX? If it does, `block-select` belongs to the core, not here. Not verified: an implicit dependency, like `node-attrs-sync`'s event, would not show up in an import search. | Before moving `block-select` |
