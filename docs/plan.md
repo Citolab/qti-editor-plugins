@@ -99,6 +99,10 @@ anchoring.
 | D51 | An action **may have no default key**. It ships unbound, and hosts can bind it with a D46 override. | Plugins can expose commands without claiming a key, which leaves fewer D33 clashes. |
 | D52 | Core provides a **helper that starts a restore transaction with `addToHistory: false`** (D37). Plugins build `restore` on it. | D37 cannot be forgotten by a single plugin. Returned as-is, the helper's transaction is also the one that changes nothing for D49. |
 | D53 | Warnings reach the host through a **callback**, so hosts can show a toast or any other message they choose. This covers both the D33 key clash and the D49 malformed restore. | Core and plugins never show UI themselves (no `window.alert`). When the host passes no callback, the warning goes to `console.warn`, so it is never lost silently. |
+| D54 | `prosemirror-keymap` is a **peer dependency of core**, pinned through `overrides` like the other `prosemirror-*` packages. `installPlugins` builds its keymap with it. | Hosts must have `prosemirror-keymap` installed. In practice they already do, for `baseKeymap`. |
+| D55 | A host override that names **no installed action** produces an **`unknown-override` warning**, and installation carries on. An override for an authoring action is not unknown when `authoring` is off. | One override map can be shared across editors with different plugins or modes. A typo shows up only as a warning. |
+| D56 | A **host override beats a bundle's default key**. The action that loses the key is left unbound and reported as a `key-clash`. When two overrides claim the same key, D33 applies: the earlier bundle keeps it. | A host's explicit choice always takes effect, except against another explicit choice. |
+| D57 | `installPlugins` returns, **for each bundle in order, its `plugins` then its `authoringPlugins`**, followed by **one keymap plugin** for all actions. The keymap is left out when nothing is bound. | Bundle order stays meaningful. A plugin's own props run before action keys. |
 
 ### Styling and packaging (decided 2026-11-25)
 
@@ -159,6 +163,7 @@ These were assumed during scaffolding. Change them here if they turn out wrong.
 | Which colours the marker offers, and which components `marker/components` ships. | Marker spec |
 | Storybook: needed for the "stories render" half of D22. Not installed yet. | When the first plugin needs a visual story |
 | Whether inline decorations render and style correctly inside `qti-*` interactions (shadow DOM with slotted content) and inside custom node views (match tabular, gap-match, interaction anchor). | Phase 6 |
+| D33, D56: different spellings of the same key (`Mod-Shift-h` vs `Shift-Mod-h`, or `Mod-h` vs `Meta-h` on macOS) are not detected as a clash. `prosemirror-keymap` merges them and the *later* one silently wins, against D33. Either document "write keys in one canonical form", or normalise key names in core before resolving clashes. | Before the second plugin with actions |
 
 ## Phases
 
