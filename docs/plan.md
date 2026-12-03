@@ -85,6 +85,27 @@ anchoring.
 |---|---|---|
 | D43 | "Plugin" is the **product term** (repo, packages, docs). The unit the contract types is a **bundle** (e.g. `PluginBundle`). ProseMirror's own `Plugin` keeps its name. | No renames. Avoids "a Plugin that contains plugins". The `createXPlugin` example name in D23 no longer applies; the factory name (`createMarkerBundle()` or plain `createMarker()`) is chosen when the contract is written. "Extension" stays reserved for `@citolab/prose-extensions` and ProseKit's `Extension`. |
 
+### Contract details (decided 2026-12-03)
+
+| # | Decision | Consequence |
+|---|---|---|
+| D44 | A bundle id is **fixed per plugin** (e.g. `"marker"`). Hosts do not choose it. | A plugin can be installed **once per editor**: a second copy is rejected as a duplicate id. This narrows D23. Each factory call still gets its own `PluginKey` and options, but different options apply to different editors, not within one. Saved state is always keyed by the same id. |
+| D45 | `plugins` and `authoringPlugins` are **`Plugin[]`** (instances), not functions that create them. | Authoring plugins are created even in read-only hosts, just not installed. This differs from the `pluginFactories` naming in `@citolab/prose-qti`. |
+| D46 | An action's default key is **a single string**. Host overrides are **one flat map** keyed `"<bundleId>.<action>"`, with a key string or `null` (unbind) as the value. | An action has at most one default key; an alias needs a second action. Because ids are fixed per plugin (D44), override keys are stable across hosts. |
+| D47 | `serialize` returns **`unknown`** and `restore` takes **`unknown`**. | Each plugin validates its own saved data. The host stores the value as JSON. |
+| D48 | `installPlugins` returns **`Plugin[]`** only. | Hosts cannot ask which bundle got which key. |
+| D49 | When saved state is malformed, `restore` **returns a transaction that changes nothing**. It does not throw. | Loading the editor never fails because of saved plugin state. Unlike a successful restore (D35), the plugin's current state is kept, not replaced. The host is told through the D53 callback. |
+| D50 | A duplicate bundle id and a duplicate action name (D42) both **throw, before anything is installed**. | `installPlugins` validates every bundle first and installs nothing if any check fails. |
+| D51 | An action **may have no default key**. It ships unbound, and hosts can bind it with a D46 override. | Plugins can expose commands without claiming a key, which leaves fewer D33 clashes. |
+| D52 | Core provides a **helper that starts a restore transaction with `addToHistory: false`** (D37). Plugins build `restore` on it. | D37 cannot be forgotten by a single plugin. Returned as-is, the helper's transaction is also the one that changes nothing for D49. |
+| D53 | Warnings reach the host through a **callback**, so hosts can show a toast or any other message they choose. This covers both the D33 key clash and the D49 malformed restore. | Core and plugins never show UI themselves (no `window.alert`). When the host passes no callback, the warning goes to `console.warn`, so it is never lost silently. |
+| D54 | `prosemirror-keymap` is a **peer dependency of core**, pinned through `overrides` like the other `prosemirror-*` packages. `installPlugins` builds its keymap with it. | Hosts must have `prosemirror-keymap` installed. In practice they already do, for `baseKeymap`. |
+| D55 | A host override that names **no installed action** produces an **`unknown-override` warning**, and installation carries on. An override for an authoring action is not unknown when `authoring` is off. | One override map can be shared across editors with different plugins or modes. A typo shows up only as a warning. |
+| D56 | A **host override beats a bundle's default key**. The action that loses the key is left unbound and reported as a `key-clash`. When two overrides claim the same key, D33 applies: the earlier bundle keeps it. | A host's explicit choice always takes effect, except against another explicit choice. |
+| D57 | `installPlugins` returns, **for each bundle in order, its `plugins` then its `authoringPlugins`**, followed by **one keymap plugin** for all actions. The keymap is left out when nothing is bound. | Bundle order stays meaningful. A plugin's own props run before action keys. |
+| D58 | The ProseKit adapter is **`definePluginBundles(bundles, options)`**, named after ProseKit's `define*` functions. It takes the same arguments as `installPlugins` and wraps the result at `Priority.low` (D32). | It reads like ProseKit code in a host: `union(defineBasicExtension(), definePluginBundles([marker]))`. |
+| D59 | `definePluginBundles` **installs the bundles when it is called**, not when the editor is created. | A duplicate id throws where the host defines its extensions, and warnings are reported once even if ProseKit rebuilds its plugins. Switching `authoring` at runtime means calling it again and swapping the extension. |
+
 ### Styling and packaging (decided 2026-11-25)
 
 | # | Decision | Consequence |
@@ -144,6 +165,7 @@ These were assumed during scaffolding. Change them here if they turn out wrong.
 | Which colours the marker offers, and which components `marker/components` ships. | Marker spec |
 | Storybook: needed for the "stories render" half of D22. Not installed yet. | When the first plugin needs a visual story |
 | Whether inline decorations render and style correctly inside `qti-*` interactions (shadow DOM with slotted content) and inside custom node views (match tabular, gap-match, interaction anchor). | Phase 6 |
+| D33, D56: different spellings of the same key (`Mod-Shift-h` vs `Shift-Mod-h`, or `Mod-h` vs `Meta-h` on macOS) are not detected as a clash. `prosemirror-keymap` merges them and the *later* one silently wins, against D33. Either document "write keys in one canonical form", or normalise key names in core before resolving clashes. | Before the second plugin with actions |
 
 ## Phases
 
