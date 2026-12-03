@@ -1,2 +1,12 @@
-// Intentionally empty: the public API of @citolab/prose-plugin-core is not written yet.
-export {};
+export type {
+  InstallPluginsOptions,
+  PluginAction,
+  PluginActions,
+  PluginBundle,
+  PluginKeyOverrides,
+  PluginPersistence,
+  PluginWarning,
+  PluginWarningCode,
+  PluginWarningHandler,
+} from './bundle.js';
+export { createRestoreTransaction } from './restore.js';
