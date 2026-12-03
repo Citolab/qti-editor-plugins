@@ -85,6 +85,18 @@ anchoring.
 |---|---|---|
 | D43 | "Plugin" is the **product term** (repo, packages, docs). The unit the contract types is a **bundle** (e.g. `PluginBundle`). ProseMirror's own `Plugin` keeps its name. | No renames. Avoids "a Plugin that contains plugins". The `createXPlugin` example name in D23 no longer applies; the factory name (`createMarkerBundle()` or plain `createMarker()`) is chosen when the contract is written. "Extension" stays reserved for `@citolab/prose-extensions` and ProseKit's `Extension`. |
 
+### Contract details (decided 2026-12-03)
+
+| # | Decision | Consequence |
+|---|---|---|
+| D44 | A bundle id is **fixed per plugin** (e.g. `"marker"`). Hosts do not choose it. | A plugin can be installed **once per editor**: a second copy is rejected as a duplicate id. This narrows D23. Each factory call still gets its own `PluginKey` and options, but different options apply to different editors, not within one. Saved state is always keyed by the same id. |
+| D45 | `plugins` and `authoringPlugins` are **`Plugin[]`** (instances), not functions that create them. | Authoring plugins are created even in read-only hosts, just not installed. This differs from the `pluginFactories` naming in `@citolab/prose-qti`. |
+| D46 | An action's default key is **a single string**. Host overrides are **one flat map** keyed `"<bundleId>.<action>"`, with a key string or `null` (unbind) as the value. | An action has at most one default key; an alias needs a second action. Because ids are fixed per plugin (D44), override keys are stable across hosts. |
+| D47 | `serialize` returns **`unknown`** and `restore` takes **`unknown`**. | Each plugin validates its own saved data. The host stores the value as JSON. |
+| D48 | `installPlugins` returns **`Plugin[]`** only. | Hosts cannot ask which bundle got which key. |
+| D49 | When saved state is malformed, `restore` **returns a transaction that changes nothing**. It does not throw. | Loading the editor never fails because of saved plugin state. Unlike a successful restore (D35), the plugin's current state is kept, not replaced. How the host is told is open. |
+| D50 | A duplicate bundle id and a duplicate action name (D42) both **throw, before anything is installed**. | `installPlugins` validates every bundle first and installs nothing if any check fails. |
+
 ### Styling and packaging (decided 2026-11-25)
 
 | # | Decision | Consequence |
@@ -144,6 +156,9 @@ These were assumed during scaffolding. Change them here if they turn out wrong.
 | Which colours the marker offers, and which components `marker/components` ships. | Marker spec |
 | Storybook: needed for the "stories render" half of D22. Not installed yet. | When the first plugin needs a visual story |
 | Whether inline decorations render and style correctly inside `qti-*` interactions (shadow DOM with slotted content) and inside custom node views (match tabular, gap-match, interaction anchor). | Phase 6 |
+| D46: may an action have no default key (a command hosts can bind, unbound by default)? | Before writing the bundle contract |
+| D37: does each plugin's `restore` set `addToHistory: false` itself, or does core provide a helper that sets it? A helper is new core API. | Before writing the bundle contract |
+| D33, D49: how do the key-clash warning and a malformed restore reach the host? `console.warn`, an `onWarning` callback in the options, or something else? A blocking `window.alert` from a library would interrupt the host's UI and stall browser tests. | Before writing the bundle contract |
 
 ## Phases
 
