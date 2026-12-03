@@ -103,6 +103,8 @@ anchoring.
 | D55 | A host override that names **no installed action** produces an **`unknown-override` warning**, and installation carries on. An override for an authoring action is not unknown when `authoring` is off. | One override map can be shared across editors with different plugins or modes. A typo shows up only as a warning. |
 | D56 | A **host override beats a bundle's default key**. The action that loses the key is left unbound and reported as a `key-clash`. When two overrides claim the same key, D33 applies: the earlier bundle keeps it. | A host's explicit choice always takes effect, except against another explicit choice. |
 | D57 | `installPlugins` returns, **for each bundle in order, its `plugins` then its `authoringPlugins`**, followed by **one keymap plugin** for all actions. The keymap is left out when nothing is bound. | Bundle order stays meaningful. A plugin's own props run before action keys. |
+| D58 | The ProseKit adapter is **`definePluginBundles(bundles, options)`**, named after ProseKit's `define*` functions. It takes the same arguments as `installPlugins` and wraps the result at `Priority.low` (D32). | It reads like ProseKit code in a host: `union(defineBasicExtension(), definePluginBundles([marker]))`. |
+| D59 | `definePluginBundles` **installs the bundles when it is called**, not when the editor is created. | A duplicate id throws where the host defines its extensions, and warnings are reported once even if ProseKit rebuilds its plugins. Switching `authoring` at runtime means calling it again and swapping the extension. |
 
 ### Styling and packaging (decided 2026-11-25)
 
